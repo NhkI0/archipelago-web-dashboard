@@ -18,7 +18,7 @@ import logging
 import os
 import pathlib
 import uuid
-from typing import Callable
+from typing import Any, Callable
 
 import websockets
 
@@ -191,7 +191,9 @@ class _ObserverClient:
         elif cmd == "ConnectionRefused":
             log.error("observer refused: %s", packet.get("errors"))
         elif cmd == "Bounced" and self.death_counter is not None:
-            self.death_counter.record_bounce(packet)
+            death = self.death_counter.record_bounce(packet)
+            if death is not None:
+                self.state.apply_death(*death)
 
 
 class _DeathLinkCounter:
@@ -234,13 +236,15 @@ class _DeathLinkCounter:
         except OSError as e:
             log.warning("could not persist %s: %s", self.deaths_file, e)
 
-    def record_bounce(self, packet: dict) -> None:
+    def record_bounce(self, packet: dict) -> tuple[str, Any] | None:
+        """Count a DeathLink bounce; returns (source, cause) or None if not a death."""
         if "DeathLink" not in (packet.get("tags") or []):
-            return
+            return None
         data = packet.get("data") or {}
         who = str(data.get("source") or "unknown")
         self.counts[who] = self.counts.get(who, 0) + 1
         self._persist()
+        return who, data.get("cause")
 
 
 class DeathLinkClient:
@@ -262,7 +266,9 @@ class DeathLinkClient:
         game: str,
         password: str,
         deaths_file: pathlib.Path,
+        on_death: Callable[[str, Any], None] | None = None,
     ) -> None:
+        self.on_death = on_death
         self.uri = uri
         self.slot_num = slot_num
         self.slot_name = slot_name
@@ -324,7 +330,9 @@ class DeathLinkClient:
             log.error("[%s] refused: %s, DeathLink tracking disabled", self.slot_name, packet.get("errors"))
             self._stopped_permanently = True
         elif cmd == "Bounced":
-            self.counter.record_bounce(packet)
+            death = self.counter.record_bounce(packet)
+            if death is not None and self.on_death is not None:
+                self.on_death(*death)
 
 
 def pick_deathlink_host(state: WorldState):
@@ -454,6 +462,7 @@ class Tracker:
             game=host.game,
             password=self.password,
             deaths_file=self.deaths_file,
+            on_death=self.state.apply_death,
         )
         self._death_client.start()
 

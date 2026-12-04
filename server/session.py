@@ -451,7 +451,8 @@ class SessionManager:
                         if "DeathLink" in (packet.get("tags") or []):
                             data = packet.get("data") or {}
                             who = str(data.get("source") or "unknown")
-                            self.deathlink.record(who, data.get("time"))
+                            if self.deathlink.record(who, data.get("time")) and self.world is not None:
+                                self.world.apply_death(who, data.get("cause"))
                     else:
                         log.debug("session %s packet cmd=%s", sess.sid[:8], cmd)
         except Exception as e:

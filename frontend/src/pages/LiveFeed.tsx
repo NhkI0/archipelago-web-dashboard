@@ -5,7 +5,7 @@ import GameIcon from "../components/GameIcon";
 import LoadingScreen, { markConnected } from "../components/LoadingScreen";
 import { FeedItem, isFeedReady, subscribeFeed } from "../liveFeedStore";
 
-type Tab = "all" | "check" | "hint" | "goal";
+type Tab = "all" | "check" | "hint" | "goal" | "death";
 
 export default function LiveFeed() {
   const { t, lang } = useT();
@@ -40,6 +40,7 @@ export default function LiveFeed() {
         <PillTab active={tab === "check"} onClick={() => setTab("check")}>{t("live.tab.checks")}</PillTab>
         <PillTab active={tab === "hint"} onClick={() => setTab("hint")}>{t("live.tab.hints")}</PillTab>
         <PillTab active={tab === "goal"} onClick={() => setTab("goal")}>{t("live.tab.goals")}</PillTab>
+        <PillTab active={tab === "death"} onClick={() => setTab("death")}>{t("live.tab.deaths")}</PillTab>
       </div>
 
       <div className="mt-6 rounded-lg border hair bg-canvas transition-colors duration-300">
@@ -81,7 +82,7 @@ function FeedRow({ item, lang, t }: { item: FeedItem; lang: Lang; t: (k: string,
     return (
       <li className="flex flex-wrap items-center gap-2 px-4 py-3 text-body-sm">
         <span className="inline-flex h-5 items-center rounded-pill bg-card-gray px-2 text-caption-up uppercase text-steel">
-          {t("live.tab.hints")}
+          {t("live.row.hint_tag")}
         </span>
         <span className="text-ink font-medium">{item.item}</span>
         <span className="text-steel">{t("live.row.hint_for")}</span>
@@ -93,10 +94,24 @@ function FeedRow({ item, lang, t }: { item: FeedItem; lang: Lang; t: (k: string,
       </li>
     );
   }
+  if (item.kind === "death") {
+    return (
+      <li className="flex flex-wrap items-center gap-2 px-4 py-3 text-body-sm">
+        <span className="inline-flex h-5 items-center rounded-pill bg-card-peach px-2 text-caption-up uppercase text-semantic-error">
+          {t("live.row.death_tag")}
+        </span>
+        {item.game && <GameIcon game={item.game} size={18} />}
+        <span className={`font-medium ${colorForSlot(item.name)}`}>{item.name}</span>
+        <span className="text-steel">{t("live.row.died")}</span>
+        {item.cause && <LocationChip name={item.cause} />}
+        <span className="ml-auto shrink-0 text-caption text-steel tabular-nums">{when}</span>
+      </li>
+    );
+  }
   return (
     <li className="flex flex-wrap items-center gap-2 px-4 py-3 text-body-sm">
       <span className="inline-flex h-5 items-center rounded-pill bg-card-mint px-2 text-caption-up uppercase text-brand-green">
-        {t("live.tab.goals")}
+        {t("live.row.goal_tag")}
       </span>
       {item.game && <GameIcon game={item.game} size={18} />}
       <span className={`font-medium ${colorForSlot(item.name)}`}>{item.name}</span>

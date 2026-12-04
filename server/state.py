@@ -24,7 +24,7 @@ from .multidata import MultiData
 log = logging.getLogger("ap.state")
 
 FEED_HISTORY_MAX = 300
-_FEED_TYPES = {"check", "hint", "goal"}
+_FEED_TYPES = {"check", "hint", "goal", "death"}
 
 
 @dataclass
@@ -639,6 +639,18 @@ class WorldState:
             if slot is not None and not slot.goal_completed:
                 slot.goal_completed = True
                 self._emit({"type": "goal", "slot": slot_num, "ts": time.time()})
+
+    def apply_death(self, source: str, cause: Any = "") -> None:
+        """A DeathLink death was observed; surface it in the live feed."""
+        cause_text = str(cause).strip()[:200] if cause else ""
+        slot = next((s for s in self.slots.values() if s.name == source), None)
+        self._emit({
+            "type": "death",
+            "source": source,
+            "game": slot.game if slot else "",
+            "cause": cause_text,
+            "ts": time.time(),
+        })
 
     def apply_client_status(self, key: str, value: Any) -> None:
         """Seed `goal_completed` from `_read_client_status_0_<slot>` data store entry.

@@ -44,6 +44,15 @@ export default function LiveFeedCollector() {
           name: info?.name ?? `slot ${e.slot}`,
           game: info?.game ?? "",
         });
+      } else if (e?.type === "death" && typeof e.source === "string") {
+        pushFeedItem({
+          kind: "death",
+          id: nextFeedId("d"),
+          ts: e.ts ?? Date.now() / 1000,
+          name: e.source,
+          game: e.game ?? "",
+          cause: e.cause ?? "",
+        });
       }
     };
 

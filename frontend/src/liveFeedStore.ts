@@ -6,7 +6,8 @@ const MAX_ROWS = 300;
 export type FeedItem =
   | { kind: "check"; id: string; ts: number; finder: string; finderGame: string; recv: string; recvGame: string; item: string; location: string }
   | { kind: "hint"; id: string; ts: number; finder: string; recv: string; item: string; location: string }
-  | { kind: "goal"; id: string; ts: number; name: string; game: string };
+  | { kind: "goal"; id: string; ts: number; name: string; game: string }
+  | { kind: "death"; id: string; ts: number; name: string; game: string; cause: string };
 
 let items: FeedItem[] = [];
 let counter = 0;
