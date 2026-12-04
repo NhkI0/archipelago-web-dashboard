@@ -5,12 +5,19 @@ import GameIcon from "../components/GameIcon";
 import LoadingScreen, { markConnected } from "../components/LoadingScreen";
 import { FeedItem, isFeedReady, subscribeFeed } from "../liveFeedStore";
 
-type Tab = "all" | "check" | "hint" | "goal" | "death";
+type Kind = FeedItem["kind"];
+const KINDS: Kind[] = ["check", "hint", "goal", "death"];
+const KIND_LABEL: Record<Kind, string> = {
+  check: "live.tab.checks",
+  hint: "live.tab.hints",
+  goal: "live.tab.goals",
+  death: "live.tab.deaths",
+};
 
 export default function LiveFeed() {
   const { t, lang } = useT();
   const [items, setItems] = useState<FeedItem[]>([]);
-  const [tab, setTab] = useState<Tab>("all");
+  const [selected, setSelected] = useState<Set<Kind>>(new Set(KINDS));
   const [ready, setReady] = useState(isFeedReady());
 
   // The socket subscription itself lives in LiveFeedCollector; this just reads its buffer.
@@ -25,7 +32,15 @@ export default function LiveFeed() {
 
   if (!ready) return <LoadingScreen />;
 
-  const visible = tab === "all" ? items : items.filter((i) => i.kind === tab);
+  const allSelected = selected.size === KINDS.length;
+  const visible = allSelected ? items : items.filter((i) => selected.has(i.kind));
+  const toggle = (k: Kind) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k);
+      else next.add(k);
+      return next;
+    });
 
   return (
     <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-12">
@@ -35,12 +50,11 @@ export default function LiveFeed() {
         <p className="mt-2 text-body-sm text-slate">{t("live.intro")}</p>
       </header>
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <PillTab active={tab === "all"} onClick={() => setTab("all")}>{t("live.tab.all")}</PillTab>
-        <PillTab active={tab === "check"} onClick={() => setTab("check")}>{t("live.tab.checks")}</PillTab>
-        <PillTab active={tab === "hint"} onClick={() => setTab("hint")}>{t("live.tab.hints")}</PillTab>
-        <PillTab active={tab === "goal"} onClick={() => setTab("goal")}>{t("live.tab.goals")}</PillTab>
-        <PillTab active={tab === "death"} onClick={() => setTab("death")}>{t("live.tab.deaths")}</PillTab>
+      <div className="mt-8 flex flex-wrap gap-3" role="group" aria-label={t("live.title")}>
+        <PillTab active={allSelected} onClick={() => setSelected(new Set(KINDS))}>{t("live.tab.all")}</PillTab>
+        {KINDS.map((k) => (
+          <PillToggle key={k} checked={selected.has(k)} onChange={() => toggle(k)}>{t(KIND_LABEL[k])}</PillToggle>
+        ))}
       </div>
 
       <div className="mt-6 rounded-lg border hair bg-canvas transition-colors duration-300">
@@ -147,5 +161,18 @@ function PillTab({ active, onClick, children }: { active: boolean; onClick: () =
     >
       {children}
     </button>
+  );
+}
+
+function PillToggle({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: React.ReactNode }) {
+  return (
+    <label
+      className={`inline-flex h-10 cursor-pointer select-none items-center rounded-pill border px-5 text-body-sm font-medium transition-colors focus-within:ring-2 focus-within:ring-primary ${
+        checked ? "bg-primary text-white border-primary" : "border-hairline text-ink hover:bg-surface"
+      }`}
+    >
+      <input type="checkbox" className="sr-only" checked={checked} onChange={onChange} />
+      {children}
+    </label>
   );
 }
