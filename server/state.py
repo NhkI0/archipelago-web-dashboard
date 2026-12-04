@@ -634,8 +634,10 @@ class WorldState:
                 self._emit({"type": "hint", "hint": rec.to_dict(), "ts": time.time()})
         elif msg_type == "Goal":
             slot_num = int(payload.get("slot") or 0)
-            if slot_num in self.slots:
-                self.slots[slot_num].goal_completed = True
+            slot = self.slots.get(slot_num)
+            # Every connection gets this PrintJSON; only the first one is an event.
+            if slot is not None and not slot.goal_completed:
+                slot.goal_completed = True
                 self._emit({"type": "goal", "slot": slot_num, "ts": time.time()})
 
     def apply_client_status(self, key: str, value: Any) -> None:
