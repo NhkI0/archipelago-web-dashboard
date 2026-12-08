@@ -143,12 +143,21 @@ function LocationChip({ name }: { name: string }) {
   );
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 function formatWhen(epochSeconds: number, lang: string): string {
-  return new Date(epochSeconds * 1000).toLocaleTimeString(lang === "fr" ? "fr-FR" : "en-US", {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  });
+  const locale = lang === "fr" ? "fr-FR" : "en-US";
+  const date = new Date(epochSeconds * 1000);
+  if (Date.now() - date.getTime() > DAY_MS) {
+    // Older than a day: show the date, drop the seconds.
+    return date.toLocaleString(locale, {
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+  return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 function PillTab({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
